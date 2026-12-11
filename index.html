@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>BWAKISA CARTE - Gestion Portefeuille</title>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href='data:application/manifest+json,{"name":"BWAKISA CARTE - BON PRIX","short_name":"BWAKISA","start_url":".","display":"standalone","background_color":"#0f172a","theme_color":"#0f172a"}'>
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
@@ -82,6 +85,7 @@
             font-weight: 700; cursor: pointer; transition: all 0.2s;
         }
         .login-btn:hover { background-color: var(--vert-finance-hover); }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .app-container { display: none; width: 100%; height: 100%; position: relative; }
         .sidebar {
             width: var(--sidebar-collapsed-width); background-color: var(--bg-navigation);
@@ -216,7 +220,6 @@
         .chart-header select { width: auto; padding: 8px 12px; font-size: 13px; cursor: pointer; }
         .chart-wrapper { background-color: var(--bg-navigation); border: 1px solid var(--border-couleur); border-radius: 14px; padding: 16px; position: relative; height: 350px; width: 100%; }
         
-        /* Bouton "Opérations" positionné sur la même ligne que les informations d'identité */
         .card-top-action-btn {
             background: linear-gradient(135deg, var(--vert-finance), var(--vert-finance-hover));
             color: white; border: none; border-radius: 50px; padding: 6px 14px;
@@ -248,7 +251,6 @@
         .card-title-sub { font-size: 10px; font-weight: 400; color: var(--rouge-dette); letter-spacing: 2px; text-transform: uppercase; margin-top: -2px; margin-bottom: 5px; font-family: 'Lucida Calligraphy', cursive; }
         .card-subtitle { font-size: 10px; font-weight: bold; color: var(--texte-gris); letter-spacing: 1px; margin-top: 2px; }
         
-        /* Conteneur d'identité et bouton alignés sur la même ligne */
         .card-identity-row {
             display: flex;
             align-items: center;
@@ -343,6 +345,9 @@
             <div class="sidebar-logo" onclick="toggleSidebarPC()" title="Cliquez pour agrandir/réduire">
                 <span class="brand-text"><i class="fa-solid fa-vault"></i> BWAKISA CARTE</span>
                 <span class="brand-sub">BON PRIX</span>
+                <div id="syncStatusBadge" onclick="event.stopPropagation(); ouvrirModalSyncQueue();" title="Cliquer pour gérer la file de synchronisation" style="cursor:pointer; font-size:11px; padding:4px 10px; border-radius:20px; background:rgba(34,197,94,0.12); color:#4ade80; border:1px solid rgba(34,197,94,0.25); display:inline-flex; align-items:center; gap:6px; margin-top:6px;">
+                    <i class="fa-solid fa-circle-check"></i> Synchronisé
+                </div>
                 <span class="sidebar-icon-only" id="miniLogoIcon" style="display:none;"><i class="fa-solid fa-vault" style="font-size: 22px;"></i></span>
             </div>
             <ul class="sidebar-menu">
@@ -385,12 +390,13 @@
                     <h2 class="section-title" style="margin-bottom: 5px;">Aperçu Financier Global</h2>
                     <p class="section-subtitle" style="margin-bottom: 0;">Ces indicateurs représentent le total cumulé</p>
                 </div>
-                <div style="display: flex; align-items: center; gap: 10px; background-color: var(--bg-navigation); padding: 8px 15px; border-radius: 12px; border: 1px solid var(--border-couleur);">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background-color: var(--bg-navigation); padding: 8px 15px; border-radius: 12px; border: 1px solid var(--border-couleur);">
                     <label for="globalCurrencySelector" style="font-size: 13px; color: var(--texte-gris); font-weight: 600;"><i class="fa-solid fa-coins"></i> Afficher en :</label>
                     <select id="globalCurrencySelector" class="filter-input" style="padding: 6px 12px; width: auto; font-weight: bold; cursor: pointer;" onchange="renderInventaire(); renderEvolutionChart();">
                         <option value="FC" selected>Franc Congolais (FC)</option>
                         <option value="$">Dollar ($)</option>
                     </select>
+
                 </div>
             </div>
 
@@ -399,7 +405,7 @@
                 <div class="stat-card"><div class="stat-value val-dette" id="stat-prets">0 FC</div><div class="stat-label">Total Prêts Sortants (Dette)</div></div>
                 <div class="stat-card"><div class="stat-value" style="color:var(--rouge-dette);" id="stat-total-sortie">0 FC</div><div class="stat-label">Total Sorties</div></div>
                 <div class="stat-card"><div class="stat-value" style="color:var(--bleu-accent);" id="stat-cartes">0 FC</div><div class="stat-label">Total Recettes Cartes (1000)</div></div>
-                <div class="stat-card"><div class="stat-value" style="color:var(--violet-init);" id="stat-initial">0 FC</div><div class="stat-label">Total Montant Initial Actif</div></div>
+                <div class="stat-card"><div class="stat-value" style="color:var(--violet-init);" id="stat-initial">0 FC</div><div class="stat-label">Montant Initial Tot.</div></div>
                 <div class="stat-card"><div class="stat-value" style="color:var(--vert-finance);" id="stat-caisse">0 FC</div><div class="stat-label">Caisse Réelle Restante</div></div>
             </div>
             <div class="chart-header">
@@ -498,12 +504,12 @@
                                 <option value="year">Par Année spécifique</option>
                             </select>
                         </div>
-                        <div class="filter-control" id="ctrl-day" style="display:none;"><label>Choisir le jour</label><input type="date" id="filterDay" class="filter-input" onchange="actualiserInterface()"></div>
-                        <div class="filter-control" id="ctrl-month" style="display:none;"><label>Choisir le mois</label><input type="month" id="filterMonth" class="filter-input" onchange="actualiserInterface()"></div>
-                        <div class="filter-control" id="ctrl-year" style="display:none;"><label>Saisir l'année</label><input type="number" id="filterYear" class="filter-input" min="2000" max="2100" placeholder="Ex: 2026" oninput="actualiserInterface()"></div>
+                        <div class="filter-control" id="ctrl-day" style="display:none;"><label>Choisir le jour</label><input type="date" id="filterDay" class="filter-input" onchange="renderAllViews()"></div>
+                        <div class="filter-control" id="ctrl-month" style="display:none;"><label>Choisir le mois</label><input type="month" id="filterMonth" class="filter-input" onchange="renderAllViews()"></div>
+                        <div class="filter-control" id="ctrl-year" style="display:none;"><label>Saisir l'année</label><input type="number" id="filterYear" class="filter-input" min="2000" max="2100" placeholder="Ex: 2026" oninput="renderAllViews()"></div>
                         <div class="filter-control" style="max-width: 150px;">
                             <label>Afficher en</label>
-                            <select id="historiqueCurrencySelector" class="filter-input" onchange="actualiserInterface()">
+                            <select id="historiqueCurrencySelector" class="filter-input" onchange="renderAllViews()">
                                 <option value="FC" selected>Franc Congolais (FC)</option>
                                 <option value="$">Dollar ($)</option>
                             </select>
@@ -514,9 +520,9 @@
                         <div class="stat-card"><div class="stat-value val-depot" id="gl-stat-depots">0 FC</div><div class="stat-label">Total Dépôts</div></div>
                         <div class="stat-card"><div class="stat-value val-dette" id="gl-stat-prets">0 FC</div><div class="stat-label">Total Dettes</div></div>
                         <div class="stat-card"><div class="stat-value" style="color:var(--rouge-dette);" id="gl-stat-total-sortie">0 FC</div><div class="stat-label">Total Sorties</div></div>
+                        <div class="stat-card"><div class="stat-value" style="color:var(--bleu-accent);" id="gl-stat-cartes">0 FC</div><div class="stat-label">Total Recettes Cartes (1000)</div></div>
                         <div class="stat-card"><div class="stat-value" style="color:var(--violet-init);" id="gl-stat-initial">0 FC</div><div class="stat-label">Montant Initial Tot.</div></div>
-                        <div class="stat-card"><div class="stat-value" style="color:var(--vert-finance);" id="gl-stat-caisse">0 FC</div><div class="stat-label">Caisse Réelle</div></div>
-                        <div class="stat-card"><div class="stat-value" style="color:var(--vert-finance);" id="gl-stat-solde-rendu">0 FC</div><div class="stat-label">Total Solde Rendu (Inactifs)</div></div>
+                        <div class="stat-card"><div class="stat-value" style="color:var(--vert-finance);" id="gl-stat-caisse">0 FC</div><div class="stat-label">Caisse Réelle Restante</div></div>
                     </div>
                     <div class="table-container">
                         <table>
@@ -560,7 +566,6 @@
                     <p class="section-subtitle">Lecture automatique ou manuelle des fichiers Excel du dossier d'archives.</p>
                     <div class="action-bar">
                         <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; flex-grow: 1;">
-                            <!-- Bouton pour cibler le dossier local 'carte' -->
                             <button class="add-btn" style="background-color: var(--violet-init);" onclick="chargerDossierCarteAutomatique()">
                                 <i class="fa-solid fa-folder-arrow-down"></i> Charger le dossier 'carte'
                             </button>
@@ -603,6 +608,9 @@
     </div>
 
     <script>
+        let archiveDonneesJson = [];
+        let dossierCarteHandle = null;
+
         function formatMontantInput(input) {
             let val = input.value.replace(/\D/g, '');
             if (val !== "") { input.value = val.replace(/\B(?=(\d{3})+(?!\d))/g, "."); } 
@@ -718,7 +726,26 @@
             clearTimeout(notifTimeoutLocal); notifTimeoutLocal = setTimeout(() => { band.classList.remove('show'); }, 3000); 
         }
 
-        let idMapping = {}; 
+        let idMapping = {};
+        try {
+            const savedMap = localStorage.getItem('bwakisa_id_mapping');
+            if (savedMap) idMapping = JSON.parse(savedMap);
+        } catch(e) { idMapping = {}; }
+
+        function saveIdMapping() {
+            try { localStorage.setItem('bwakisa_id_mapping', JSON.stringify(idMapping)); } catch(e) {}
+        }
+
+        async function updateQueueItem(task) {
+            if (!localDB) await initIndexedDB();
+            return new Promise((resolve, reject) => {
+                let transaction = localDB.transaction([STORE_NAME], 'readwrite');
+                let store = transaction.objectStore(STORE_NAME);
+                let request = store.put(task);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
 
         function updateLocalIdAfterSync(table, tempId, realId) {
             if (db[table]) {
@@ -735,86 +762,226 @@
             saveAllDataToIndexedDB();
         }
 
-        async function syncOfflineData() {
-            const queue = await getQueue(); 
-            if (queue.length === 0) return;
-            if (!navigator.onLine) return;
+        let isSyncingQueue = false;
+        let syncRequestedAgain = false;
 
-            showNotification("Synchronisation des données en cours...", "warning");
-            for (let task of queue) {
-                try {
-                    let { table, operation, payload, matchField, matchValue, id: taskId } = task;
-                    if (payload && payload.compte_id && idMapping[payload.compte_id]) payload.compte_id = idMapping[payload.compte_id];
-                    if (payload && payload.dette_id && idMapping[payload.dette_id]) payload.dette_id = idMapping[payload.dette_id];
-                    if (payload && payload.employe_id && idMapping[payload.employe_id]) payload.employe_id = idMapping[payload.employe_id];
-                    
-                    let tempId = payload ? payload.id : null; 
-                    if (operation === 'insert' && payload) delete payload.id; 
-                    
-                    let request = supabaseClient.from(table); 
-                    let res;
-                    if (operation === 'insert') { 
-                        res = await request.insert([payload]).select(); 
-                        if (res.data && res.data.length > 0 && tempId) { 
-                            idMapping[tempId] = res.data[0].id; 
-                            updateLocalIdAfterSync(table, tempId, res.data[0].id);
-                        } 
-                    } 
-                    else if (operation === 'update') { 
-                        if (matchValue && idMapping[matchValue]) matchValue = idMapping[matchValue]; 
-                        res = await request.update(payload).eq(matchField, matchValue); 
-                    } 
-                    else if (operation === 'delete') { 
-                        if (matchValue && idMapping[matchValue]) matchValue = idMapping[matchValue]; 
-                        res = await request.delete().eq(matchField, matchValue); 
-                    }
-                    
-                    if (!res.error) { 
-                        await removeFromQueue(taskId); 
-                    } else { 
-                        console.error("Erreur sync:", res.error); 
-                    }
-                } catch (err) { 
-                    console.error("Erreur critique sync:", err); 
-                }
+        async function updateSyncBadge(statusText = null, mode = 'ok') {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            let pending = 0;
+            let failed = 0;
+            try {
+                const q = await getQueue();
+                failed = q.filter(t => t.status === 'failed').length;
+                pending = q.length - failed;
+            } catch(e) {}
+
+            if (statusText && mode === 'syncing') {
+                badge.style.background = 'rgba(234,179,8,0.15)';
+                badge.style.color = '#facc15';
+                badge.style.borderColor = 'rgba(234,179,8,0.35)';
+                badge.innerHTML = `<i class="fa-solid fa-rotate fa-spin"></i> ${statusText}`;
+                return;
             }
-            await fetchAllData();
-            await actualiserInterface();
-            showNotification("Synchronisation réussie avec Supabase !", "success");
+            if (failed > 0) {
+                badge.style.background = 'rgba(239,68,68,0.15)';
+                badge.style.color = '#f87171';
+                badge.style.borderColor = 'rgba(239,68,68,0.35)';
+                badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Erreur synchro (${failed})`;
+            } else if (!navigator.onLine) {
+                badge.style.background = 'rgba(249,115,22,0.15)';
+                badge.style.color = '#fb923c';
+                badge.style.borderColor = 'rgba(249,115,22,0.35)';
+                badge.innerHTML = `<i class="fa-solid fa-wifi"></i> Hors ligne${pending > 0 ? ` (${pending})` : ''}`;
+            } else if (pending > 0) {
+                badge.style.background = 'rgba(59,130,246,0.15)';
+                badge.style.color = '#60a5fa';
+                badge.style.borderColor = 'rgba(59,130,246,0.35)';
+                badge.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> En attente (${pending})`;
+            } else {
+                badge.style.background = 'rgba(34,197,94,0.12)';
+                badge.style.color = '#4ade80';
+                badge.style.borderColor = 'rgba(34,197,94,0.25)';
+                badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> Synchronisé`;
+            }
         }
 
-       async function executeMutation(table, operation, payload, matchField = null, matchValue = null) {
-            let tempId = Date.now() + Math.floor(Math.random() * 1000);
-            let finalPayload = payload ? { ...payload } : null;
+        window.addEventListener('online', () => { updateSyncBadge(); syncOfflineData(); });
+        window.addEventListener('offline', () => { updateSyncBadge(); });
 
-            // 1. Application immédiate dans l'état local pour une UI instantanée
+        async function syncOfflineData() {
+            if (!navigator.onLine) { updateSyncBadge(); return; }
+            if (isSyncingQueue) { syncRequestedAgain = true; return; }
+            isSyncingQueue = true;
+
+            try {
+                do {
+                    syncRequestedAgain = false;
+                    const fullQueue = await getQueue();
+                    const queue = fullQueue.filter(t => t.status !== 'failed');
+                    if (queue.length === 0) break;
+
+                    updateSyncBadge(`Synchro (${queue.length})...`, 'syncing');
+
+                    for (let task of queue) {
+                        if (!navigator.onLine) break;
+                        try {
+                            let { table, operation, payload, matchField, matchValue, id: taskId } = task;
+                            let payloadCopy = payload ? { ...payload } : null;
+                            if (payloadCopy && payloadCopy.compte_id && idMapping[payloadCopy.compte_id]) payloadCopy.compte_id = idMapping[payloadCopy.compte_id];
+                            if (payloadCopy && payloadCopy.dette_id && idMapping[payloadCopy.dette_id]) payloadCopy.dette_id = idMapping[payloadCopy.dette_id];
+                            if (payloadCopy && payloadCopy.employe_id && idMapping[payloadCopy.employe_id]) payloadCopy.employe_id = idMapping[payloadCopy.employe_id];
+
+                            let tempId = payloadCopy ? payloadCopy.id : null;
+                            if (operation === 'insert' && payloadCopy) delete payloadCopy.id;
+
+                            let request = supabaseClient.from(table);
+                            let res;
+                            if (operation === 'insert') {
+                                res = await request.insert([payloadCopy]).select();
+                                if (res.data && res.data.length > 0 && tempId) {
+                                    idMapping[tempId] = res.data[0].id;
+                                    saveIdMapping();
+                                    updateLocalIdAfterSync(table, tempId, res.data[0].id);
+                                }
+                            } else if (operation === 'update') {
+                                if (matchValue && idMapping[matchValue]) matchValue = idMapping[matchValue];
+                                res = await request.update(payloadCopy).eq(matchField, matchValue);
+                            } else if (operation === 'delete') {
+                                if (matchValue && idMapping[matchValue]) matchValue = idMapping[matchValue];
+                                res = await request.delete().eq(matchField, matchValue);
+                            }
+
+                            if (res && !res.error) {
+                                await removeFromQueue(taskId);
+                            } else {
+                                task.retries = (task.retries || 0) + 1;
+                                task.lastError = res && res.error ? (res.error.message || JSON.stringify(res.error)) : "Erreur serveur inconnue";
+                                if (task.retries >= 3) task.status = 'failed';
+                                await updateQueueItem(task);
+                            }
+                        } catch (err) {
+                            task.retries = (task.retries || 0) + 1;
+                            task.lastError = err.message || String(err);
+                            if (task.retries >= 3) task.status = 'failed';
+                            await updateQueueItem(task);
+                        }
+                    }
+                } while (syncRequestedAgain && navigator.onLine);
+
+                await saveAllDataToIndexedDB();
+            } finally {
+                isSyncingQueue = false;
+                updateSyncBadge();
+            }
+        }
+
+        async function ouvrirModalSyncQueue() {
+            const q = await getQueue();
+            const pending = q.filter(t => t.status !== 'failed');
+            const failed = q.filter(t => t.status === 'failed');
+
+            let listHtml = '';
+            if (q.length === 0) {
+                listHtml = `<p style="color:#4ade80; text-align:center; padding:18px 0;"><i class="fa-solid fa-circle-check"></i> Toutes les opérations locales sont synchronisées avec Supabase.</p>`;
+            } else {
+                listHtml = `<div style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">` +
+                    q.map(t => `
+                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid ${t.status === 'failed' ? 'rgba(239,68,68,0.4)' : 'var(--border-couleur)'}; font-size:12px;">
+                            <div style="display:flex; justify-content:space-between; font-weight:600;">
+                                <span>${t.table} • ${t.operation.toUpperCase()}</span>
+                                <span style="color:${t.status === 'failed' ? '#f87171' : '#60a5fa'};">${t.status === 'failed' ? 'Échec (' + (t.retries || 0) + ' essais)' : 'En attente'}</span>
+                            </div>
+                            ${t.lastError ? `<div style="color:#fca5a5; margin-top:4px; font-size:11px;">${t.lastError}</div>` : ''}
+                        </div>
+                    `).join('') + `</div>`;
+            }
+
+            document.getElementById('modalTitle').innerText = `File de Synchronisation (${pending.length} en attente, ${failed.length} erreur(s))`;
+            document.getElementById('modalBody').innerHTML = `
+                ${listHtml}
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:15px;">
+                    <button class="add-btn" onclick="fermerModal(); syncOfflineData();" style="flex:1;"><i class="fa-solid fa-rotate"></i> Forcer la synchro</button>
+                    ${failed.length > 0 ? `<button class="add-btn" style="background:#eab308; color:#000; flex:1;" onclick="reessayerErreursSync()"><i class="fa-solid fa-repeat"></i> Réessayer erreurs</button>` : ''}
+                    ${failed.length > 0 ? `<button class="add-btn" style="background:var(--rouge-dette); flex:1;" onclick="purgerErreursSync()"><i class="fa-solid fa-trash"></i> Purger erreurs</button>` : ''}
+                </div>
+            `;
+            document.getElementById('modalConfirmBtn').style.display = 'none';
+            document.getElementById('actionModal').style.display = 'flex';
+        }
+
+        async function reessayerErreursSync() {
+            const q = await getQueue();
+            for (const t of q) {
+                if (t.status === 'failed') {
+                    t.status = 'pending';
+                    t.retries = 0;
+                    delete t.lastError;
+                    await updateQueueItem(t);
+                }
+            }
+            fermerModal();
+            updateSyncBadge();
+            syncOfflineData();
+        }
+
+        async function purgerErreursSync() {
+            if (!confirm("Supprimer définitivement les opérations en erreur de la file locale ?")) return;
+            const q = await getQueue();
+            for (const t of q) {
+                if (t.status === 'failed') await removeFromQueue(t.id);
+            }
+            fermerModal();
+            updateSyncBadge();
+            showNotification("Erreurs de synchronisation purgées.", "warning");
+        }
+
+        async function executeMutation(table, operation, payload, matchField = null, matchValue = null) {
+            let finalPayload = payload ? { ...payload } : null;
+            let tempId = (finalPayload && finalPayload.id) ? finalPayload.id : (Date.now() * 1000 + Math.floor(Math.random() * 1000));
+
             if (operation === 'insert' && finalPayload) {
                 finalPayload.id = tempId;
                 if (db[table]) db[table].push(finalPayload);
             } else if (operation === 'update' && db[table]) {
                 let index = db[table].findIndex(item => item[matchField] === matchValue);
-                if (index !== -1) db[table][index] = { ...db[table][index], ...payload };
+                if (index !== -1) db[table][index] = { ...db[table][index], ...finalPayload };
             } else if (operation === 'delete' && db[table]) {
                 db[table] = db[table].filter(item => item[matchField] !== matchValue);
             }
 
-            // 2. Sauvegarde locale immédiate dans IndexedDB
-            await saveAllDataToIndexedDB();
+            if (typeof invalidateStatsCache === 'function') invalidateStatsCache();
 
-            // 3. Ajout à la file d'attente pour Supabase
-            await addActionToQueue({ table, operation, payload: finalPayload, matchField, matchValue });
+            // 1. Enregistrement instantané sur IndexedDB + mise en file d'attente Supabase
+            await Promise.all([
+                saveAllDataToIndexedDB(),
+                addActionToQueue({ table, operation, payload: finalPayload, matchField, matchValue })
+            ]);
+            updateSyncBadge();
 
-            // 4. Synchronisation en arrière-plan sans bloquer l'interface
+            // 2. Synchronisation Supabase non-bloquante en arrière-plan
             if (navigator.onLine) {
                 syncOfflineData();
-            } else {
-                showNotification("Enregistré localement (Hors ligne).", "warning");
             }
 
             return { data: finalPayload ? [finalPayload] : [], error: null };
         }
 
-        document.addEventListener('input', function(e) { if (e.target.tagName.toLowerCase() === 'input' && e.target.type === 'text' && !e.target.classList.contains('input-montant')) { let val = e.target.value; if (val.length > 0) { e.target.value = val.charAt(0).toUpperCase() + val.slice(1); } } });
+        const NO_CAPITALIZE_IDS = ['username', 'searchComptes', 'searchDettesHC', 'searchHistorique', 'searchCorbeille', 'searchArchive', 'newAgentNom'];
+        document.addEventListener('input', function(e) {
+            if (
+                e.target.tagName.toLowerCase() === 'input' &&
+                e.target.type === 'text' &&
+                !e.target.classList.contains('input-montant') &&
+                !NO_CAPITALIZE_IDS.includes(e.target.id)
+            ) {
+                let val = e.target.value;
+                if (val.length > 0) {
+                    e.target.value = val.charAt(0).toUpperCase() + val.slice(1);
+                }
+            }
+        });
+
         function safeNum(val) { if (val === null || val === undefined) return 0; let cleanStr = val.toString().replace(/\./g, ""); let parsed = parseFloat(cleanStr.replace(/[^0-9-]+/g, "")); return isNaN(parsed) ? 0 : parsed; }
 
         const SUPABASE_URL = "https://gznkzicqdoewotatyprz.supabase.co"; 
@@ -864,23 +1031,81 @@
         window.addEventListener('resize', updateMiniLogoVisibility);
         function genererIdentifiantClient(compteId) { 
             return "BC" + String(compteId).padStart(4, '0'); 
-        } 
+        }
+
+        async function hashPassword(str) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
 
         async function handleLogin(event) {
             event.preventDefault();
-            const selectedRole = document.getElementById('role').value; const inputUsername = document.getElementById('username').value.trim(); const inputPassword = document.getElementById('password').value; const submitBtn = document.getElementById('loginSubmitBtn');
+            const selectedRole = document.getElementById('role').value;
+            const inputUsername = document.getElementById('username').value.trim();
+            const inputPassword = document.getElementById('password').value;
+            const submitBtn = document.getElementById('loginSubmitBtn');
             submitBtn.innerText = "Vérification..."; submitBtn.disabled = true;
+
             try {
                 let userFound = null;
+                const passHash = await hashPassword(inputPassword);
+
                 if (navigator.onLine) {
-                    const { data, error } = await supabaseClient.from('authatification').select('*').eq('nom', inputUsername).eq('mot_de_passe', inputPassword).eq('fonction', selectedRole).maybeSingle();
-                    if (data) userFound = data;
-                }
-                if (!userFound) {
-                    userFound = { nom: inputUsername, fonction: selectedRole };
+                    let { data, error } = await supabaseClient
+                        .from('authatification')
+                        .select('id, nom, fonction')
+                        .eq('nom', inputUsername)
+                        .eq('mot_de_passe', passHash)
+                        .eq('fonction', selectedRole)
+                        .maybeSingle();
+
+                    if (!error && !data) {
+                        // Compatibilité anciens comptes en clair + migration automatique vers SHA-256
+                        const legacyRes = await supabaseClient
+                            .from('authatification')
+                            .select('id, nom, fonction')
+                            .eq('nom', inputUsername)
+                            .eq('mot_de_passe', inputPassword)
+                            .eq('fonction', selectedRole)
+                            .maybeSingle();
+                        if (legacyRes.error) { error = legacyRes.error; }
+                        else if (legacyRes.data) {
+                            data = legacyRes.data;
+                            supabaseClient.from('authatification').update({ mot_de_passe: passHash }).eq('id', data.id).then(() => {});
+                        }
+                    }
+
+                    if (error) {
+                        showNotification("Erreur serveur lors de l'authentification.", "error");
+                        return;
+                    }
+                    if (!data) {
+                        showNotification("Identifiant, mot de passe ou fonction incorrect.", "error");
+                        return;
+                    }
+                    userFound = data;
+                    localStorage.setItem('bwakisa_offline_auth', JSON.stringify({
+                        nom: userFound.nom,
+                        fonction: userFound.fonction,
+                        hash: passHash
+                    }));
+                } else {
+                    const cachedRaw = localStorage.getItem('bwakisa_offline_auth');
+                    if (!cachedRaw) {
+                        showNotification("Connexion internet requise pour la première authentification.", "error");
+                        return;
+                    }
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached.nom === inputUsername && cached.fonction === selectedRole && cached.hash === passHash) {
+                        userFound = { nom: cached.nom, fonction: cached.fonction };
+                    } else {
+                        showNotification("Identifiants hors ligne invalides.", "error");
+                        return;
+                    }
                 }
 
-                currentRole = userFound.fonction; document.getElementById('session-user-name').innerText = userFound.nom;
+                currentRole = userFound.fonction;
+                document.getElementById('session-user-name').innerText = userFound.nom;
                 if (currentRole === 'admin') { 
                     document.getElementById('session-user-role').innerText = "Directeur"; 
                     document.body.classList.add('is-admin');
@@ -888,10 +1113,13 @@
                     document.getElementById('session-user-role').innerText = "Agent"; 
                     document.body.classList.remove('is-admin');
                 }
-                document.getElementById('loginScreen').style.display = 'none'; document.getElementById('mainApp').style.display = 'flex';
-                actualiserInterface(); switchPage('dashboard');
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'flex';
+                actualiserInterface();
+                initRealtimeSync();
+                switchPage('dashboard');
             } catch (err) { 
-                alert("Erreur de connexion."); 
+                showNotification("Erreur de connexion.", "error");
             } finally { 
                 submitBtn.innerText = "Accéder aux Coffres"; 
                 submitBtn.disabled = false; 
@@ -911,7 +1139,7 @@
             document.getElementById('ctrl-day').style.display = type === 'day' ? 'block' : 'none';
             document.getElementById('ctrl-month').style.display = type === 'month' ? 'block' : 'none';
             document.getElementById('ctrl-year').style.display = type === 'year' ? 'block' : 'none';
-            actualiserInterface();
+            renderAllViews();
         }
         function verifierFiltreDate(itemDate) {
             if (!itemDate) return false; const type = document.getElementById('invFilterType').value;
@@ -919,24 +1147,51 @@
             if (type === 'month') return itemDate.substring(0, 7) === document.getElementById('filterMonth').value;
             if (type === 'year') return itemDate.substring(0, 4) === document.getElementById('filterYear').value; return true;
         }
+        let statsCompteCache = null;
+
+        function invalidateStatsCache() {
+            statsCompteCache = null;
+        }
+
+        function buildStatsCompteCache() {
+            const map = new Map();
+            for (let i = 0; i < db.transactions.length; i++) {
+                const t = db.transactions[i];
+                let entry = map.get(t.compte_id);
+                if (!entry) {
+                    entry = { totalDepots: 0, totalPretsBrut: 0, totalRemboursements: 0 };
+                    map.set(t.compte_id, entry);
+                }
+                const m = safeNum(t.montant);
+                if (t.type === 'depot') entry.totalDepots += m;
+                else if (t.type === 'emprunt') entry.totalPretsBrut += m;
+                else if (t.type === 'remboursement') entry.totalRemboursements += m;
+            }
+            statsCompteCache = map;
+        }
+
         function calculerStatsCompte(compteId) {
-            const txs = db.transactions.filter(t => t.compte_id === compteId);
-            const totalDepots = txs.filter(t => t.type === 'depot').reduce((a, b) => a + safeNum(b.montant), 0);
-            const totalPretsBrut = txs.filter(t => t.type === 'emprunt').reduce((a, b) => a + safeNum(b.montant), 0);
-            const totalRemboursements = txs.filter(t => t.type === 'remboursement').reduce((a, b) => a + safeNum(b.montant), 0);
-            const totalPrets = Math.max(0, totalPretsBrut - totalRemboursements);
-            return { totalDepots, totalPrets, totalPretsBrut, totalRemboursements };
+            if (!statsCompteCache) buildStatsCompteCache();
+            const entry = statsCompteCache.get(compteId);
+            if (!entry) return { totalDepots: 0, totalPrets: 0, totalPretsBrut: 0, totalRemboursements: 0 };
+            const totalPrets = Math.max(0, entry.totalPretsBrut - entry.totalRemboursements);
+            return {
+                totalDepots: entry.totalDepots,
+                totalPrets,
+                totalPretsBrut: entry.totalPretsBrut,
+                totalRemboursements: entry.totalRemboursements
+            };
         }
 
         async function fetchPaginatedData(table, dateColumn = null, minDate = null) {
-            let allData = []; let from = 0; const step = 30; let hasMore = true;
+            let allData = []; let from = 0; const step = 1000; let hasMore = true;
             while (hasMore) {
                 let to = from + step - 1;
                 let query = supabaseClient.from(table).select('*').order('id', { ascending: false }).range(from, to);
                 if (dateColumn && minDate) { query = query.gte(dateColumn, minDate); }
                 const { data, error } = await query;
                 if (error) { break; }
-                if (data && data.length > 0) { allData = allData.concat(data); if (data.length < step) hasMore = false; else from += step; } 
+                if (data && data.length > 0) { allData = allData.concat(data); if (data.length < step) hasMore = false; else from += step; }
                 else { hasMore = false; }
             }
             return allData;
@@ -944,36 +1199,41 @@
 
         async function fetchAllData() {
             await loadAllDataFromIndexedDB();
-            if (!navigator.onLine) return;
+            invalidateStatsCache();
+            if (!navigator.onLine) { updateSyncBadge(); return; }
             try {
-                const resComptes = await fetchPaginatedData('comptes'); 
+                // Ne pas écraser les données locales si des opérations sont encore en attente de synchro
+                const pendingQueue = (await getQueue()).filter(t => t.status !== 'failed');
+                if (pendingQueue.length > 0) {
+                    syncOfflineData();
+                    return;
+                }
+
+                const [resComptes, resTx, resDettesHC, resTxHC, resBoutique, resBoutiqueHist] = await Promise.all([
+                    fetchPaginatedData('comptes'),
+                    fetchPaginatedData('transactions'),
+                    fetchPaginatedData('dettes_hors_carte').catch(() => []),
+                    fetchPaginatedData('transactions_hors_carte').catch(() => []),
+                    fetchPaginatedData('boutique_employes').catch(() => []),
+                    fetchPaginatedData('boutique_historique').catch(() => [])
+                ]);
+
                 if (resComptes && resComptes.length > 0) db.comptes = resComptes;
-
-                const resTx = await fetchPaginatedData('transactions'); 
                 if (resTx && resTx.length > 0) db.transactions = resTx;
+                if (resDettesHC && resDettesHC.length > 0) db.dettes_hc = resDettesHC;
+                if (resTxHC && resTxHC.length > 0) db.transactions_hc = resTxHC;
+                if (resBoutique && resBoutique.length > 0) db.boutique_employes = resBoutique;
+                if (resBoutiqueHist && resBoutiqueHist.length > 0) db.boutique_historique = resBoutiqueHist;
 
-                try { 
-                    const resDettesHC = await fetchPaginatedData('dettes_hors_carte'); 
-                    if (resDettesHC && resDettesHC.length > 0) db.dettes_hc = resDettesHC; 
-                    const resTxHC = await fetchPaginatedData('transactions_hors_carte'); 
-                    if (resTxHC && resTxHC.length > 0) db.transactions_hc = resTxHC; 
-                } catch (e) {}
-
-                try { 
-                    const resBoutique = await fetchPaginatedData('boutique_employes'); 
-                    if (resBoutique && resBoutique.length > 0) db.boutique_employes = resBoutique; 
-                    const resBoutiqueHist = await fetchPaginatedData('boutique_historique'); 
-                    if (resBoutiqueHist && resBoutiqueHist.length > 0) db.boutique_historique = resBoutiqueHist; 
-                } catch (e) {}
-
+                invalidateStatsCache();
                 await saveAllDataToIndexedDB();
+                updateSyncBadge();
             } catch (err) {
                 console.error("Erreur récupération distante, utilisation IndexedDB.", err);
             }
         }
 
-        async function actualiserInterface() {
-            await fetchAllData();
+        function renderAllViews() {
             renderInventaire();
             renderComptes();
             renderDettesHC();
@@ -986,19 +1246,31 @@
             }
         }
 
+        async function actualiserInterface() {
+            // 1. Affichage instantané depuis IndexedDB
+            await loadAllDataFromIndexedDB();
+            invalidateStatsCache();
+            renderAllViews();
+            updateSyncBadge();
+
+            // 2. Mise à jour distante silencieuse en arrière-plan
+            if (navigator.onLine) {
+                fetchAllData().then(() => {
+                    renderAllViews();
+                });
+            }
+        }
+
         function actualiserSection(section) {
-            saveAllDataToIndexedDB();
-            
-            // Rafraîchissement ciblé et immédiat de la section active (évite les re-téléchargements globaux lents)
+            invalidateStatsCache();
             switch (section) {
                 case 'comptes':
                     renderComptes();
                     renderInventaire();
-                    renderHistorique();
-                    renderEvolutionChart();
                     if (selectedCompteId && document.getElementById('cardModal').style.display === 'flex') {
                         chargerCartePhysique(selectedCompteId);
                     }
+                    setTimeout(() => { renderHistorique(); renderEvolutionChart(); }, 0);
                     break;
                 case 'dettes_hc':
                     renderDettesHC();
@@ -1019,127 +1291,133 @@
             }
         }
 
+        function calculerSoldeRenduCompte(c) {
+            let stats = calculerStatsCompte(c.id);
+            let devise = c.devise || 'FC';
+            let frais = (devise === '$') ? 0 : (c.carte_payee ? 0 : 1000);
+            return stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial) - frais;
+        }
+
         function renderInventaire() {
-            const taux = safeNum(document.getElementById('tauxConversionInput')?.value) || 2800;
-            let comptesFC = db.comptes.filter(c => c.statut === 'actif' && (!c.devise || c.devise === 'FC'));
-            let comptesUSD = db.comptes.filter(c => c.statut === 'actif' && c.devise === '$');
+            const taux = 2800;
 
-            let idsFC = comptesFC.map(c => c.id);
-            let txsFC = db.transactions.filter(t => idsFC.includes(t.compte_id));
-            
-            let totalDepotsFC = txsFC.filter(t => t.type === 'depot').reduce((a, b) => a + safeNum(b.montant), 0);
-            let totalPretsFC = txsFC.filter(t => t.type === 'emprunt').reduce((a, b) => a + safeNum(b.montant), 0) - txsFC.filter(t => t.type === 'remboursement').reduce((a, b) => a + safeNum(b.montant), 0);
-            totalPretsFC = Math.max(0, totalPretsFC);
-            let totalInitiauxFC = comptesFC.reduce((a, b) => a + safeNum(b.montant_initial), 0);
-            let totalSoldeRenduFC = db.comptes.filter(c => c.statut === 'corbeille' && (!c.devise || c.devise === 'FC')).reduce((sum, c) => {
-                let stats = calculerStatsCompte(c.id);
-                return sum + (stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial) - (c.carte_payee ? 0 : 1000));
-            }, 0);
-            let totalSortiesFC = totalSoldeRenduFC + totalPretsFC;
-            let caisseFC = totalDepotsFC - totalPretsFC - totalInitiauxFC - totalSoldeRenduFC;
-            let cartesFC = (comptesFC.filter(c => c.carte_payee).length + db.comptes.filter(c => c.statut === 'corbeille' && (!c.devise || c.devise === 'FC')).length) * 1000;
-
-            let idsUSD = comptesUSD.map(c => c.id);
-            let txsUSD = db.transactions.filter(t => idsUSD.includes(t.compte_id));
-
-            let totalDepotsUSD = txsUSD.filter(t => t.type === 'depot').reduce((a, b) => a + safeNum(b.montant), 0);
-            let totalPretsUSD = txsUSD.filter(t => t.type === 'emprunt').reduce((a, b) => a + safeNum(b.montant), 0) - txsUSD.filter(t => t.type === 'remboursement').reduce((a, b) => a + safeNum(b.montant), 0);
-            totalPretsUSD = Math.max(0, totalPretsUSD);
-            let totalInitiauxUSD = comptesUSD.reduce((a, b) => a + safeNum(b.montant_initial), 0);
-            let totalSoldeRenduUSD = db.comptes.filter(c => c.statut === 'corbeille' && c.devise === '$').reduce((sum, c) => {
-                let stats = calculerStatsCompte(c.id);
-                return sum + (stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial));
-            }, 0);
-            let totalSortiesUSD = totalSoldeRenduUSD + totalPretsUSD;
-            let caisseUSD = totalDepotsUSD - totalPretsUSD - totalInitiauxUSD - totalSoldeRenduUSD;
-            let cartesUSD = ((comptesUSD.filter(c => c.carte_payee).length + db.comptes.filter(c => c.statut === 'corbeille' && c.devise === '$').length) * 1000) / taux;
-
+            // --- TABLEAU DE BORD GLOBAL ---
             const deviseChoisie = document.getElementById('globalCurrencySelector')?.value || 'FC';
+            let comptesDevise = db.comptes.filter(c => deviseChoisie === '$' ? c.devise === '$' : (!c.devise || c.devise === 'FC'));
+            let comptesCorbeilleDevise = comptesDevise.filter(c => c.statut === 'corbeille');
 
-            if (deviseChoisie === '$') {
-                document.getElementById('stat-depots').innerText = totalDepotsUSD.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " $"; 
-                document.getElementById('stat-prets').innerText = totalPretsUSD.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " $";
-                document.getElementById('stat-total-sortie').innerText = totalSortiesUSD.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " $";
-                document.getElementById('stat-cartes').innerText = cartesUSD.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " $"; 
-                document.getElementById('stat-initial').innerText = totalInitiauxUSD.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " $"; 
-                document.getElementById('stat-caisse').innerText = caisseUSD.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " $";
-            } else {
-                document.getElementById('stat-depots').innerText = totalDepotsFC.toLocaleString('de-DE') + " FC"; 
-                document.getElementById('stat-prets').innerText = totalPretsFC.toLocaleString('de-DE') + " FC";
-                document.getElementById('stat-total-sortie').innerText = totalSortiesFC.toLocaleString('de-DE') + " FC";
-                document.getElementById('stat-cartes').innerText = cartesFC.toLocaleString('de-DE') + " FC"; 
-                document.getElementById('stat-initial').innerText = totalInitiauxFC.toLocaleString('de-DE') + " FC"; 
-                document.getElementById('stat-caisse').innerText = caisseFC.toLocaleString('de-DE') + " FC";
-            }
+            let idsClients = comptesDevise.map(c => c.id);
+            let txsClients = db.transactions.filter(t => idsClients.includes(t.compte_id));
 
+            // Total Dépôts : somme de tous les dépôts effectués des clients
+            let totalDepots = txsClients.filter(t => t.type === 'depot').reduce((a, b) => a + safeNum(b.montant), 0);
+
+            // Total Dettes : somme de toutes les dettes des clients
+            let totalPrets = comptesDevise.reduce((sum, c) => sum + calculerStatsCompte(c.id).totalPrets, 0);
+
+            // Total Sorties : somme des Total Solde Rendu des clients
+            let totalSorties = comptesCorbeilleDevise.reduce((sum, c) => sum + calculerSoldeRenduCompte(c), 0);
+
+            // Montant Initial Tot : somme des montants initiaux
+            let totalInitiaux = comptesDevise.reduce((a, b) => a + safeNum(b.montant_initial), 0);
+
+            // Total Recettes Cartes (1000) : somme des recettes cartes
+            let nbCartes = comptesDevise.filter(c => c.carte_payee || c.statut === 'corbeille').length;
+            let totalCartes = deviseChoisie === '$' ? ((nbCartes * 1000) / taux) : (nbCartes * 1000);
+
+            // Caisse Réelle Restante = Total Dépôts - Total Sorties - Total Prêts Sortants (Dette)
+            let caisseReelle = totalDepots - totalSorties - totalPrets;
+
+            let formatGlobal = deviseChoisie === '$' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {};
+            document.getElementById('stat-depots').innerText = totalDepots.toLocaleString('de-DE', formatGlobal) + " " + deviseChoisie;
+            document.getElementById('stat-prets').innerText = totalPrets.toLocaleString('de-DE', formatGlobal) + " " + deviseChoisie;
+            document.getElementById('stat-total-sortie').innerText = totalSorties.toLocaleString('de-DE', formatGlobal) + " " + deviseChoisie;
+            document.getElementById('stat-cartes').innerText = totalCartes.toLocaleString('de-DE', formatGlobal) + " " + deviseChoisie;
+            document.getElementById('stat-initial').innerText = totalInitiaux.toLocaleString('de-DE', formatGlobal) + " " + deviseChoisie;
+            document.getElementById('stat-caisse').innerText = caisseReelle.toLocaleString('de-DE', formatGlobal) + " " + deviseChoisie;
+
+            // --- HISTORIQUE OPÉRATIONS (FILTRÉ PAR PÉRIODE) ---
             const deviseHistChoisie = document.getElementById('historiqueCurrencySelector')?.value || 'FC';
-            let filteredTxs = db.transactions.filter(t => verifierFiltreDate(t.date)); 
+            let filteredTxs = db.transactions.filter(t => verifierFiltreDate(t.date));
             let filteredComptes = db.comptes.filter(c => verifierFiltreDate(c.date));
-            
-            let fComptesDevise = filteredComptes.filter(c => deviseHistChoisie === '$' ? c.devise === '$' : (!c.devise || c.devise === 'FC'));
-            let fIdsDevise = fComptesDevise.map(c => c.id);
-            let fTxsDevise = filteredTxs.filter(t => fIdsDevise.includes(t.compte_id));
 
+            let allComptesHistDevise = db.comptes.filter(c => deviseHistChoisie === '$' ? c.devise === '$' : (!c.devise || c.devise === 'FC'));
+            let allIdsHistDevise = allComptesHistDevise.map(c => c.id);
+            let fTxsDevise = filteredTxs.filter(t => allIdsHistDevise.includes(t.compte_id));
+
+            let fComptesDevise = filteredComptes.filter(c => deviseHistChoisie === '$' ? c.devise === '$' : (!c.devise || c.devise === 'FC'));
+            let fComptesCorbeille = allComptesHistDevise.filter(c => c.statut === 'corbeille' && verifierFiltreDate(c.date_sortie || c.date));
+
+            // Total Dépôts : somme de tous les dépôts effectués des clients sur la période
             let fTotalDepots = fTxsDevise.filter(t => t.type === 'depot').reduce((a, b) => a + safeNum(b.montant), 0);
-            let fTotalPrets = fTxsDevise.filter(t => t.type === 'emprunt').reduce((a, b) => a + safeNum(b.montant), 0) - fTxsDevise.filter(t => t.type === 'remboursement').reduce((a, b) => a + safeNum(b.montant), 0);
-            fTotalPrets = Math.max(0, fTotalPrets);
-            let fTotalInitiaux = fComptesDevise.filter(c => c.statut === 'actif').reduce((a, b) => a + safeNum(b.montant_initial), 0);
-            let fTotalSoldeRendu = fComptesDevise.filter(c => c.statut === 'corbeille').reduce((sum, c) => {
-                let stats = calculerStatsCompte(c.id);
-                return sum + (stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial));
+
+            // Total Dettes : somme de toutes les dettes des clients sur la période
+            let fTotalPrets = allIdsHistDevise.reduce((sum, id) => {
+                let txsC = fTxsDevise.filter(t => t.compte_id === id);
+                let emp = txsC.filter(t => t.type === 'emprunt').reduce((a, b) => a + safeNum(b.montant), 0);
+                let remb = txsC.filter(t => t.type === 'remboursement').reduce((a, b) => a + safeNum(b.montant), 0);
+                return sum + Math.max(0, emp - remb);
             }, 0);
 
-            let fTotalSorties = fTotalSoldeRendu + fTotalPrets;
-            let fCaisse = fTotalDepots - fTotalPrets - fTotalInitiaux - fTotalSoldeRendu;
+            // Total Sorties : somme des Total Solde Rendu des clients sur la période
+            let fTotalSorties = fComptesCorbeille.reduce((sum, c) => sum + calculerSoldeRenduCompte(c), 0);
+
+            // Montant Initial Tot : somme des montants initiaux sur la période
+            let fTotalInitiaux = fComptesDevise.reduce((a, b) => a + safeNum(b.montant_initial), 0);
+
+            // Total Recettes Cartes (1000) : somme des recettes cartes sur la période
+            let fNbCartes = fComptesDevise.filter(c => c.carte_payee || c.statut === 'corbeille').length;
+            let fTotalCartes = deviseHistChoisie === '$' ? ((fNbCartes * 1000) / taux) : (fNbCartes * 1000);
+
+            // Caisse Réelle Restante = Total Dépôts - Total Sorties - Total Dettes
+            let fCaisse = fTotalDepots - fTotalSorties - fTotalPrets;
 
             let optionsFormat = deviseHistChoisie === '$' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {};
 
-            if (document.getElementById('gl-stat-total-sortie')) document.getElementById('gl-stat-total-sortie').innerText = fTotalSorties.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
-            if (document.getElementById('gl-stat-depots')) document.getElementById('gl-stat-depots').innerText = fTotalDepots.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie; 
+            if (document.getElementById('gl-stat-depots')) document.getElementById('gl-stat-depots').innerText = fTotalDepots.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
             if (document.getElementById('gl-stat-prets')) document.getElementById('gl-stat-prets').innerText = fTotalPrets.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
-            if (document.getElementById('gl-stat-initial')) document.getElementById('gl-stat-initial').innerText = fTotalInitiaux.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie; 
-            if (document.getElementById('gl-stat-caisse')) document.getElementById('gl-stat-caisse').innerText = fCaisse.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie; 
-            if (document.getElementById('gl-stat-solde-rendu')) document.getElementById('gl-stat-solde-rendu').innerText = fTotalSoldeRendu.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
+            if (document.getElementById('gl-stat-total-sortie')) document.getElementById('gl-stat-total-sortie').innerText = fTotalSorties.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
+            if (document.getElementById('gl-stat-cartes')) document.getElementById('gl-stat-cartes').innerText = fTotalCartes.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
+            if (document.getElementById('gl-stat-initial')) document.getElementById('gl-stat-initial').innerText = fTotalInitiaux.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
+            if (document.getElementById('gl-stat-caisse')) document.getElementById('gl-stat-caisse').innerText = fCaisse.toLocaleString('de-DE', optionsFormat) + " " + deviseHistChoisie;
         }
 
         function renderEvolutionChart() {
             const canvas = document.getElementById('evolutionChart'); if (!canvas) return;
             const ctx = canvas.getContext('2d'); const periodStr = document.getElementById('chartPeriodFilter').value;
             const deviseChoisie = document.getElementById('globalCurrencySelector')?.value || 'FC';
-            const taux = safeNum(document.getElementById('tauxConversionInput')?.value) || 2800;
 
-            let allDates = new Set(); db.transactions.forEach(t => { if(t.date) allDates.add(t.date) }); db.comptes.forEach(c => { if(c.date) allDates.add(c.date) });
+            const comptesDevise = db.comptes.filter(c => deviseChoisie === '$' ? c.devise === '$' : (!c.devise || c.devise === 'FC'));
+            const idsClients = new Set(comptesDevise.map(c => c.id));
+            const txsClients = db.transactions.filter(t => idsClients.has(t.compte_id));
+
+            let allDates = new Set();
+            txsClients.forEach(t => { if(t.date) allDates.add(t.date); });
+            comptesDevise.forEach(c => {
+                if(c.date) allDates.add(c.date);
+                if(c.date_sortie) allDates.add(c.date_sortie);
+            });
             let datesTriees = Array.from(allDates).sort();
-            let runningDepots = 0, runningPrets = 0, runningInitial = 0, runningCartes = 0, runningSoldeRendu = 0; 
+            let runningDepots = 0, runningPrets = 0, runningSorties = 0; 
             let chartData = [];
 
             datesTriees.forEach(date => {
-                let txsOnDate = db.transactions.filter(t => t.date === date); 
-                let comptesOnDate = db.comptes.filter(c => c.date === date);
+                let txsOnDate = txsClients.filter(t => t.date === date); 
                 runningDepots += txsOnDate.filter(t => t.type === 'depot').reduce((a,b) => a + safeNum(b.montant), 0); 
                 runningPrets += txsOnDate.filter(t => t.type === 'emprunt').reduce((a,b) => a + safeNum(b.montant), 0) - txsOnDate.filter(t => t.type === 'remboursement').reduce((a,b) => a + safeNum(b.montant), 0);
                 if (runningPrets < 0) runningPrets = 0;
-                runningInitial += comptesOnDate.reduce((a,b) => a + safeNum(b.montant_initial), 0); 
-                runningCartes += comptesOnDate.length * 1000;
-                let soldesRendusDuJour = comptesOnDate
-                    .filter(c => c.statut === 'corbeille')
-                    .reduce((sum, c) => {
-                        let stats = calculerStatsCompte(c.id);
-                        let soldeFinal = stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial) - (c.carte_payee ? 0 : 1000);
-                        return sum + soldeFinal;
-                    }, 0);
-                runningSoldeRendu += soldesRendusDuJour;
-                let caisseJour = runningDepots - runningPrets - runningInitial - runningSoldeRendu;
+                let soldesRendusDuJour = comptesDevise
+                    .filter(c => c.statut === 'corbeille' && (c.date_sortie || c.date) === date)
+                    .reduce((sum, c) => sum + calculerSoldeRenduCompte(c), 0);
+                runningSorties += soldesRendusDuJour;
+                let caisseJour = runningDepots - runningSorties - runningPrets;
 
-                let diviseur = deviseChoisie === '$' ? taux : 1;
                 chartData.push({ 
                     date: date, 
-                    depots: runningDepots / diviseur, 
-                    prets: runningPrets / diviseur, 
-                    initial: runningInitial / diviseur, 
-                    cartes: runningCartes / diviseur, 
-                    soldeRendu: runningSoldeRendu / diviseur, 
-                    caisse: caisseJour / diviseur 
+                    depots: runningDepots, 
+                    prets: runningPrets, 
+                    soldeRendu: runningSorties, 
+                    caisse: caisseJour 
                 });
             });
 
@@ -1153,7 +1431,7 @@
                 data: { labels: labels, datasets: [ 
                     { label: `Total Dépôts (${deviseChoisie})`, data: filteredData.map(d => d.depots), borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderWidth: 2, fill: false, tension: 0.4, pointRadius: 3 }, 
                     { label: `Total Dettes (${deviseChoisie})`, data: filteredData.map(d => d.prets), borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderWidth: 2, fill: false, tension: 0.4, pointRadius: 3 }, 
-                    { label: `Solde Rendu (${deviseChoisie})`, data: filteredData.map(d => d.soldeRendu), borderColor: '#b55fe6', backgroundColor: 'rgba(181, 95, 230, 0.1)', borderWidth: 2, fill: false, tension: 0.4, pointRadius: 3 },
+                    { label: `Total Sorties (${deviseChoisie})`, data: filteredData.map(d => d.soldeRendu), borderColor: '#b55fe6', backgroundColor: 'rgba(181, 95, 230, 0.1)', borderWidth: 2, fill: false, tension: 0.4, pointRadius: 3 },
                     { label: `Caisse Réelle (${deviseChoisie})`, data: filteredData.map(d => d.caisse), borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)', borderWidth: 3, fill: false, tension: 0.4, pointRadius: 4 } 
                 ] },
                 options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, 
@@ -1261,8 +1539,7 @@
                     date: new Date().toISOString().split('T')[0] 
                 });
                 
-                fermerModal(); 
-                await actualiserInterface(); 
+                fermerModal();
                 actualiserSection('comptes');
                 showNotification("Compte créé avec succès !", "success");
             };
@@ -1272,6 +1549,7 @@
         function ouvrirModalModificationCompte(compteId) {
             const compte = db.comptes.find(c => c.id === compteId);
             if (!compte) return alert("Compte non trouvé");
+            const devise = compte.devise || 'FC';
             document.getElementById('modalTitle').innerText = `Corriger / Modifier Compte (${genererIdentifiantClient(compte.id)})`;
             document.getElementById('modalBody').innerHTML = `
                 <div style="background: rgba(239, 68, 68, 0.1); border:1px solid var(--rouge-dette); padding:10px; border-radius:8px; margin-bottom:15px; font-size:12px; color:#fca5a5;">
@@ -1280,7 +1558,7 @@
                 <div class="form-group"><label>Prénom Client</label><input type="text" id="editComptePrenom" value="${compte.prenom}" required></div>
                 <div class="form-group"><label>Nom Client</label><input type="text" id="editCompteNom" value="${compte.nom}" required></div>
                 <div class="form-group"><label>Adresse</label><input type="text" id="editCompteAdresse" value="${compte.adresse}" required></div>
-                <div class="form-group"><label>Montant Initial (FC)</label><input type="text" id="editCompteMontant" class="input-montant" value="${safeNum(compte.montant_initial).toLocaleString('de-DE')}" oninput="formatMontantInput(this)" required></div>
+                <div class="form-group"><label>Montant Initial (${devise})</label><input type="text" id="editCompteMontant" class="input-montant" value="${safeNum(compte.montant_initial).toLocaleString('de-DE')}" oninput="formatMontantInput(this)" required></div>
             `;
             let btn = document.getElementById('modalConfirmBtn');
             btn.style.display = 'block'; btn.style.backgroundColor = "var(--vert-finance)"; btn.innerText = "Sauvegarder les modifications";
@@ -1360,14 +1638,14 @@
             };
             document.getElementById('actionModal').style.display = 'flex';
         }
-function ouvrirModalCloture(compteId) {
+
+        function ouvrirModalCloture(compteId) {
             const compte = db.comptes.find(c => c.id === compteId);
             if (!compte) return;
             
             const devise = compte.devise || 'FC';
             const stats = calculerStatsCompte(compteId);
             
-            // Pour les comptes en dollars ($), pas de frais de carte à déduire à la clôture (payés en avance)
             let fraisCarteDeduction = (devise === '$') ? 0 : (compte.carte_payee ? 0 : 1000);
             let soldeRendu = stats.totalDepots - stats.totalPrets - safeNum(compte.montant_initial) - fraisCarteDeduction;
 
@@ -1448,7 +1726,6 @@ function ouvrirModalCloture(compteId) {
                         <span class="card-title-sub">BON PRIX</span>
                         <span class="card-subtitle">CARTE DE DÉPÔT NUMÉRIQUE</span>
                     </div>
-                    <!-- IDENTITÉ ET BOUTON OPÉRATIONS SUR LA MÊME LIGNE -->
                     <div class="card-identity-row">
                         <div class="card-meta-info">
                             <div>ID: <strong>${identifiant}</strong></div>
@@ -1480,7 +1757,6 @@ function ouvrirModalCloture(compteId) {
             document.getElementById('cardModalBody').innerHTML = bodyHtml;
         }
 
-        // Fonction pour afficher la liste de toutes les opérations du compte sélectionné
         function ouvrirHistoriqueCompteModal(compteId) {
             const compte = db.comptes.find(c => c.id === compteId);
             if (!compte) return;
@@ -1662,7 +1938,7 @@ function ouvrirModalCloture(compteId) {
                 btnEnTraitement();
                 await executeMutation('boutique_employes', 'update', { dette_en_cours: safeNum(emp.dette_en_cours) + mnt }, 'id', employeId);
                 fermerModal();
-                actualiserSection('dettes_hc');  
+                actualiserSection('boutique');
             };
             document.getElementById('actionModal').style.display = 'flex';
         }
@@ -1776,8 +2052,8 @@ function ouvrirModalCloture(compteId) {
                 let isoDate = new Date().toISOString().split('T')[0];
                 btnEnTraitement();
 
-                let tempDetteId = Date.now();
-                await executeMutation('dettes_hors_carte', 'insert', { id: tempDetteId, prenom, nom, date_creation: isoDate });
+                let resDette = await executeMutation('dettes_hors_carte', 'insert', { prenom, nom, date_creation: isoDate });
+                let tempDetteId = resDette.data[0].id;
                 
                 let txPayload = { dette_id: tempDetteId, type: typeAction, montant: montant, date: isoDate, cree_par: document.getElementById('session-user-name').innerText };
                 if (document.getElementById('hcCommentaire')) txPayload.commentaire = document.getElementById('hcCommentaire').value.trim();
@@ -1905,54 +2181,54 @@ function ouvrirModalCloture(compteId) {
         }
 
         async function chargerDossierCarteAutomatique() {
-    archiveDonneesJson = [];
-    try {
-        if (window.showDirectoryPicker) {
-            // Demande à l'utilisateur de pointer vers le dossier "carte" (le navigateur mémorisera l'accès)
-            dossierCarteHandle = await window.showDirectoryPicker();
-            let fichiersExcelTrouves = 0;
+            archiveDonneesJson = [];
+            try {
+                if (window.showDirectoryPicker) {
+                    dossierCarteHandle = await window.showDirectoryPicker();
+                    let fichiersExcelTrouves = 0;
 
-            showNotification("Analyse du dossier d'archives en cours...", "warning");
+                    showNotification("Analyse du dossier d'archives en cours...", "warning");
 
-            for await (let entry of dossierCarteHandle.values()) {
-                if (entry.kind === 'file') {
-                    let ext = entry.name.split('.').pop().toLowerCase();
-                    if (['xlsx', 'xls', 'csv'].includes(ext)) {
-                        fichiersExcelTrouves++;
-                        let file = await entry.getFile();
-                        let arrayBuffer = await file.arrayBuffer();
-                        
-                        try {
-                            let workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
-                            workbook.SheetNames.forEach(sheetName => {
-                                let worksheet = workbook.Sheets[sheetName];
-                                let jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-                                jsonRows.forEach(row => {
-                                    row["Fichier Source"] = entry.name;
-                                    archiveDonneesJson.push(row);
-                                });
-                            });
-                        } catch (err) {
-                            console.error(`Erreur de lecture sur le fichier ${entry.name}:`, err);
+                    for await (let entry of dossierCarteHandle.values()) {
+                        if (entry.kind === 'file') {
+                            let ext = entry.name.split('.').pop().toLowerCase();
+                            if (['xlsx', 'xls', 'csv'].includes(ext)) {
+                                fichiersExcelTrouves++;
+                                let file = await entry.getFile();
+                                let arrayBuffer = await file.arrayBuffer();
+                                
+                                try {
+                                    let workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+                                    workbook.SheetNames.forEach(sheetName => {
+                                        let worksheet = workbook.Sheets[sheetName];
+                                        let jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                                        jsonRows.forEach(row => {
+                                            row["Fichier Source"] = entry.name;
+                                            archiveDonneesJson.push(row);
+                                        });
+                                    });
+                                } catch (err) {
+                                    console.error(`Erreur de lecture sur le fichier ${entry.name}:`, err);
+                                }
+                            }
                         }
                     }
-                }
-            }
 
-            if (archiveDonneesJson.length > 0) {
-                showNotification(`Succès ! ${archiveDonneesJson.length} lignes lues dans ${fichiersExcelTrouves} fichier(s).`, "success");
-                document.getElementById('searchArchive').disabled = false;
-                renderArchiveTable();
-            } else {
-                alert("Aucun fichier Excel valide n'a été trouvé dans ce dossier.");
+                    if (archiveDonneesJson.length > 0) {
+                        showNotification(`Succès ! ${archiveDonneesJson.length} lignes lues dans ${fichiersExcelTrouves} fichier(s).`, "success");
+                        document.getElementById('searchArchive').disabled = false;
+                        renderArchiveTable();
+                    } else {
+                        alert("Aucun fichier Excel valide n'a été trouvé dans ce dossier.");
+                    }
+                } else {
+                    alert("Votre navigateur ne supporte pas l'accès direct aux dossiers locaux. Utilisez un navigateur basé sur Chromium (Chrome, Edge).");
+                }
+            } catch (err) {
+                console.log("Sélection du dossier annulée ou erreur :", err);
             }
-        } else {
-            alert("Votre navigateur ne supporte pas l'accès direct aux dossiers locaux. Utilisez un navigateur basé sur Chromium (Chrome, Edge).");
         }
-    } catch (err) {
-        console.log("Sélection du dossier annulée ou erreur :", err);
-    }
-}
+
         function renderArchiveTable() {
             const theadTr = document.getElementById('table-archive-header');
             const tbody = document.getElementById('table-archive-body');
@@ -1985,7 +2261,8 @@ function ouvrirModalCloture(compteId) {
                 tbody.appendChild(tr);
             });
         }
-function renderCorbeille() {
+
+        function renderCorbeille() {
             const tbody = document.getElementById('table-corbeille-body');
             if (!tbody) return;
             tbody.innerHTML = "";
@@ -2013,9 +2290,7 @@ function renderCorbeille() {
                 let stats = calculerStatsCompte(c.id);
                 let devise = c.devise || 'FC';
                 
-                // Pour les comptes en dollars, pas de frais de carte prélevés à la clôture
-                let fraisCarteDeduction = (devise === '$') ? 0 : (c.carte_payee ? 0 : 1000);
-                let soldeRendu = stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial) - fraisCarteDeduction;
+                let soldeRendu = calculerSoldeRenduCompte(c);
                 
                 let formatOpts = devise === '$' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {};
                 let fraisAffichage = devise === '$' ? `0 ${devise} (Payé en avance)` : (c.carte_payee ? '1.000 FC' : '0 FC');
@@ -2057,76 +2332,70 @@ function renderCorbeille() {
             actualiserSection('comptes');
         }
 
-       // Variable globale pour mémoriser le dossier "carte" s'il a déjà été sélectionné
-let dossierCarteHandle = null;
-async function purgerCorbeilleMensuelle() {
-    let corbeilleComptes = db.comptes.filter(c => c.statut === 'corbeille');
-    if (corbeilleComptes.length === 0) return alert("La corbeille est vide, rien à purger.");
-    if (!confirm("⚠️ Voulez-vous archiver et purger les comptes clôturés vers le dossier local 'carte' ?")) return;
+        async function purgerCorbeilleMensuelle() {
+            let corbeilleComptes = db.comptes.filter(c => c.statut === 'corbeille');
+            if (corbeilleComptes.length === 0) return alert("La corbeille est vide, rien à purger.");
+            if (!confirm("⚠️ Voulez-vous archiver et purger les comptes clôturés vers le dossier local 'carte' ?")) return;
 
-    let exportData = corbeilleComptes.map(c => {
-        let stats = calculerStatsCompte(c.id);
-        let soldeRendu = stats.totalDepots - stats.totalPrets - safeNum(c.montant_initial) - (c.carte_payee ? 0 : 1000);
-        return {
-            "ID Client": genererIdentifiantClient(c.id),
-            "Prénom": c.prenom,
-            "Nom": c.nom,
-            "Adresse": c.adresse,
-            "Montant Initial": c.montant_initial,
-            "Total Dépôts": stats.totalDepots,
-            "Total Dettes": stats.totalPrets,
-            "Frais Carte": c.carte_payee ? "Payée" : "Non payée (-1000 FC)",
-            "Cartes Perdues": c.carte_perdue_count || 0,
-            "Solde Final Rendu": soldeRendu,
-            "Date Clôture": c.date_sortie || c.date || ""
-        };
-    });
+            let exportData = corbeilleComptes.map(c => {
+                let stats = calculerStatsCompte(c.id);
+                let devise = c.devise || 'FC';
+                let soldeRendu = calculerSoldeRenduCompte(c);
+                return {
+                    "ID Client": genererIdentifiantClient(c.id),
+                    "Prénom": c.prenom,
+                    "Nom": c.nom,
+                    "Adresse": c.adresse,
+                    "Devise": devise,
+                    "Montant Initial": c.montant_initial,
+                    "Total Dépôts": stats.totalDepots,
+                    "Total Dettes": stats.totalPrets,
+                    "Frais Carte": devise === '$' ? "Payé en avance" : (c.carte_payee ? "Payée" : "Non payée (-1000 FC)"),
+                    "Cartes Perdues": c.carte_perdue_count || 0,
+                    "Solde Final Rendu": soldeRendu,
+                    "Date Clôture": c.date_sortie || c.date || ""
+                };
+            });
 
-    // Génération du classeur Excel via SheetJS
-    let ws = XLSX.utils.json_to_sheet(exportData);
-    let wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Comptes Clôturés");
-    let excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    let fileName = `Purge_Corbeille_Bwakisa_${new Date().toISOString().split('T')[0]}.xlsx`;
+            let ws = XLSX.utils.json_to_sheet(exportData);
+            let wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Comptes Clôturés");
+            let excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            let fileName = `Purge_Corbeille_Bwakisa_${new Date().toISOString().split('T')[0]}.xlsx`;
 
-    try {
-        // Si l'API du système de fichiers est supportée par le navigateur
-        if (window.showDirectoryPicker) {
-            if (!dossierCarteHandle) {
-                alert("Veuillez sélectionner votre dossier local nommé 'carte' pour y enregistrer l'archive.");
-                dossierCarteHandle = await window.showDirectoryPicker();
+            try {
+                if (window.showDirectoryPicker) {
+                    if (!dossierCarteHandle) {
+                        alert("Veuillez sélectionner votre dossier local nommé 'carte' pour y enregistrer l'archive.");
+                        dossierCarteHandle = await window.showDirectoryPicker();
+                    }
+                    let fileHandle = await dossierCarteHandle.getFileHandle(fileName, { create: true });
+                    let writableStream = await fileHandle.createWritable();
+                    await writableStream.write(excelBuffer);
+                    await writableStream.close();
+                    showNotification(`Fichier archivé avec succès dans le dossier 'carte' !`, "success");
+                } else {
+                    XLSX.writeFile(wb, fileName);
+                    showNotification("Fichier téléchargé (Navigateur sans support de dossier direct).", "warning");
+                }
+
+                for (let c of corbeilleComptes) {
+                    await executeMutation('transactions', 'delete', null, 'compte_id', c.id);
+                    await executeMutation('comptes', 'delete', null, 'id', c.id);
+                }
+
+                actualiserSection('corbeille');
+            } catch (err) {
+                console.error("Erreur lors de l'enregistrement dans le dossier local :", err);
+                XLSX.writeFile(wb, fileName);
             }
-            // Création / Écriture directe du fichier dans le dossier local
-            let fileHandle = await dossierCarteHandle.getFileHandle(fileName, { create: true });
-            let writableStream = await fileHandle.createWritable();
-            await writableStream.write(excelBuffer);
-            await writableStream.close();
-            showNotification(`Fichier archivé avec succès dans le dossier 'carte' !`, "success");
-        } else {
-            // Solution de repli (Téléchargement classique si le navigateur ne supporte pas l'API)
-            XLSX.writeFile(wb, fileName);
-            showNotification("Fichier téléchargé (Navigateur sans support de dossier direct).", "warning");
         }
-
-        // Suppression définitive des comptes purgés de la base de données
-        for (let c of corbeilleComptes) {
-            await executeMutation('transactions', 'delete', null, 'compte_id', c.id);
-            await executeMutation('comptes', 'delete', null, 'id', c.id);
-        }
-
-        actualiserSection('corbeille');
-    } catch (err) {
-        console.error("Erreur lors de l'enregistrement dans le dossier local :", err);
-        // Si l'utilisateur annule la sélection du dossier, on bascule sur le téléchargement classique
-        XLSX.writeFile(wb, fileName);
-    }
-}
 
         async function ouvrirModalGestionAgents() {
             if (currentRole !== 'admin') return alert("Accès réservé aux administrateurs.");
             document.querySelector('#actionModal .modal-content').classList.add('modal-large');
             document.getElementById('modalTitle').innerText = "Gestion des Utilisateurs / Agents";
-            let { data: users, error } = await supabaseClient.from('authatification').select('*');
+            let { data: users, error } = await supabaseClient.from('authatification').select('id, nom, fonction');
             if (error) { alert("Erreur chargement agents: " + error.message); return; }
             let rowsHtml = "";
             (users || []).forEach(u => {
@@ -2160,7 +2429,8 @@ async function purgerCorbeilleMensuelle() {
             let pass = document.getElementById('newAgentPass').value;
             let role = document.getElementById('newAgentRole').value;
             if (!nom || !pass) return alert("Saisissez un nom et un mot de passe.");
-            const { error } = await supabaseClient.from('authatification').insert([{ nom, mot_de_passe: pass, fonction: role }]);
+            const passHash = await hashPassword(pass);
+            const { error } = await supabaseClient.from('authatification').insert([{ nom, mot_de_passe: passHash, fonction: role }]);
             if (error) alert("Erreur création : " + error.message);
             else { showNotification("Nouvel utilisateur créé !"); ouvrirModalGestionAgents(); }
         }
@@ -2171,6 +2441,59 @@ async function purgerCorbeilleMensuelle() {
             if (error) alert("Erreur suppression : " + error.message);
             else { showNotification("Utilisateur supprimé."); ouvrirModalGestionAgents(); }
         }
+
+        let realtimeChannel = null;
+        let realtimeDebounce = null;
+
+        function initRealtimeSync() {
+            if (realtimeChannel || !supabaseClient || !supabaseClient.channel) return;
+            try {
+                realtimeChannel = supabaseClient.channel('bwakisa-realtime')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'comptes' }, triggerRealtimeRefresh)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, triggerRealtimeRefresh)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'dettes_hors_carte' }, triggerRealtimeRefresh)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions_hors_carte' }, triggerRealtimeRefresh)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'boutique_employes' }, triggerRealtimeRefresh)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'boutique_historique' }, triggerRealtimeRefresh)
+                    .subscribe();
+            } catch(e) { console.warn("Realtime indisponible:", e); }
+        }
+
+        function triggerRealtimeRefresh() {
+            if (!navigator.onLine || isSyncingQueue) return;
+            clearTimeout(realtimeDebounce);
+            realtimeDebounce = setTimeout(async () => {
+                await fetchAllData();
+                renderAllViews();
+            }, 800);
+        }
+
+        // Rafraîchissement silencieux multi-agents toutes les 60s si en ligne et sans écriture en cours
+        setInterval(() => {
+            if (navigator.onLine && !isSyncingQueue && !document.hidden && document.getElementById('mainApp').style.display === 'flex') {
+                fetchAllData().then(() => renderAllViews());
+            }
+        }, 60000);
+
+        // Pré-cache des ressources CDN pour le mode hors ligne + enregistrement Service Worker si hébergé HTTP(S)
+        async function warmupOfflineAssets() {
+            if ('caches' in window && navigator.onLine) {
+                try {
+                    const cache = await caches.open('bwakisa-assets-v1');
+                    const urls = [
+                        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
+                        'https://cdn.jsdelivr.net/npm/chart.js',
+                        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+                        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+                    ];
+                    urls.forEach(u => cache.add(u).catch(() => {}));
+                } catch(e) {}
+            }
+            if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        }
+        window.addEventListener('load', warmupOfflineAssets);
     </script>
 </body>
 </html>
